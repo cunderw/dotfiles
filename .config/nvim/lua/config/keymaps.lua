@@ -135,10 +135,13 @@ vim.api.nvim_create_autocmd("DirChanged", {
 -- claiming them on VeryLazy. Do not add them here as well.
 --
 -- The exception is the Herdr app (HC_TERMINAL_ID set, HERDR_ENV not), where
--- neither plugin loads: its smart-nav mod sends these keys here, and at the
--- last split we hand back with out-<dir>. Resize (<M-H/J/K/L>) works the same
--- way: smart-nav calls herdr_resize over the server below, which resizes an
--- nvim split when one is on that axis and otherwise answers "pane".
+-- neither plugin loads: herdr-app owns these keys, and its smart-nav mod calls
+-- herdr_nav over the server below (faster than sending the key with `hc keys`,
+-- which waits on the app's view of the terminal). At the last split it answers
+-- "pane" and smart-nav moves the Herdr pane. Outside normal mode it answers
+-- "key", and smart-nav sends the key itself. The <C-h/j/k/l> maps are that
+-- fallback path, and hand back with out-<dir>. Resize (<M-H/J/K/L>) works the
+-- same way through herdr_resize.
 if vim.env.HC_TERMINAL_ID and vim.env.HERDR_ENV ~= "1" then
   local function nav(key, dir)
     vim.keymap.set("n", "<C-" .. key .. ">", function()
@@ -153,6 +156,15 @@ if vim.env.HC_TERMINAL_ID and vim.env.HERDR_ENV ~= "1" then
   nav("j", "down")
   nav("k", "up")
   nav("l", "right")
+
+  function _G.herdr_nav(key)
+    if vim.api.nvim_get_mode().mode ~= "n" then
+      return "key"
+    end
+    local win = vim.api.nvim_get_current_win()
+    vim.cmd("wincmd " .. key)
+    return vim.api.nvim_get_current_win() == win and "pane" or "nvim"
+  end
 
   local resize = {
     left = { "h", "l", "vertical resize -2" },
