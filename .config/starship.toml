@@ -1,5 +1,8 @@
 "$schema" = 'https://starship.rs/config-schema.json'
 
+# Default is 500 ms; cold starts and Netskope process scans push `node --version` past it.
+command_timeout = 2000
+
 # Mirrors the general shape of the previous powerlevel10k setup:
 #   line 1 (left):  os icon, ssh/user@host (remote only), directory, git branch, git status
 #   line 2 (left):  prompt character (vi-mode aware)
@@ -11,7 +14,10 @@ $hostname\
 $directory\
 $git_branch\
 $git_status\
-$fill\
+$line_break\
+$character"""
+
+right_format = """
 $cmd_duration\
 $status\
 $jobs\
@@ -25,14 +31,9 @@ $aws\
 $gcloud\
 $azure\
 $direnv\
-$time\
-$line_break\
-$character"""
+$time"""
 
 add_newline = false
-
-[fill]
-symbol = ' '
 
 [character]
 success_symbol = '[❯](bold green)'
@@ -122,7 +123,7 @@ style = 'bold red'
 format = '[$symbol$version]($style) '
 
 [kubernetes]
-disabled = false
+disabled = true
 symbol = '☸ '
 style = 'bold cyan'
 format = '[$symbol$context]($style) '
